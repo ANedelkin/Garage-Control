@@ -194,18 +194,28 @@ const Dashboard = () => {
     return (
         <main className="main dashboard">
             <section className="grid">
-                <div className="tile count-tile glow job-status-active" onClick={() => navigate('/orders')}>
-                    <h3>Active jobs</h3>
-                    <p className="count">{dashboardData.jobStats.activeJobs}</p>
-                </div>
-                <div className="tile count-tile glow job-status-pending" onClick={() => navigate('/orders?status=pending')}>
-                    <h3>Pending jobs</h3>
-                    <p className="count">{dashboardData.jobStats.pendingJobs}</p>
-                </div>
-                <div className="tile count-tile glow job-status-inprogress" onClick={() => navigate('/orders?status=inprogress')}>
-                    <h3>Jobs in progress</h3>
-                    <p className="count">{dashboardData.jobStats.inProgressJobs}</p>
-                </div>
+                {(() => {
+                    const stats = dashboardData.jobStats || dashboardData.orderStats || {};
+                    const active = stats.activeJobs ?? stats.allOrders ?? 0;
+                    const pending = stats.pendingJobs ?? 0;
+                    const inProgress = stats.inProgressJobs ?? 0;
+                    return (
+                        <>
+                            <div className="tile count-tile glow job-status-active" onClick={() => navigate('/orders')}>
+                                <h3>Active jobs</h3>
+                                <p className="count">{active}</p>
+                            </div>
+                            <div className="tile count-tile glow job-status-pending" onClick={() => navigate('/orders?status=pending')}>
+                                <h3>Pending jobs</h3>
+                                <p className="count">{pending}</p>
+                            </div>
+                            <div className="tile count-tile glow job-status-inprogress" onClick={() => navigate('/orders?status=inprogress')}>
+                                <h3>Jobs in progress</h3>
+                                <p className="count">{inProgress}</p>
+                            </div>
+                        </>
+                    );
+                })()}
 
                 <div className="tile chart-card">
                     <h3 className="tile-header">Jobs completed — last 30 days</h3>
