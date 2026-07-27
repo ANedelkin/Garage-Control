@@ -37,6 +37,7 @@ namespace GarageControl.Extensions
 
             var trimmedConnectionString = rawConnectionString.Trim();
             if (trimmedConnectionString.Contains("Host=", StringComparison.OrdinalIgnoreCase) ||
+                trimmedConnectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase) ||
                 trimmedConnectionString.Contains("Username=", StringComparison.OrdinalIgnoreCase) ||
                 trimmedConnectionString.Contains("Password=", StringComparison.OrdinalIgnoreCase))
             {
@@ -77,7 +78,8 @@ namespace GarageControl.Extensions
                 var key = segment[..separatorIndex].Trim();
                 var value = segment[(separatorIndex + 1)..].Trim();
 
-                if (string.Equals(key, "Host", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(key, "Host", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(key, "Server", StringComparison.OrdinalIgnoreCase))
                 {
                     var sanitizedHost = SanitizeHostValue(value);
                     normalizedSegments.Add($"Host={sanitizedHost.Host}");
