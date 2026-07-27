@@ -40,7 +40,7 @@ namespace GarageControl.Extensions
                 trimmedConnectionString.Contains("Username=", StringComparison.OrdinalIgnoreCase) ||
                 trimmedConnectionString.Contains("Password=", StringComparison.OrdinalIgnoreCase))
             {
-                return trimmedConnectionString;
+                return NormalizeKeywordConnectionString(trimmedConnectionString);
             }
 
             var uri = TryParseUri(trimmedConnectionString);
@@ -57,6 +57,70 @@ namespace GarageControl.Extensions
             var sslMode = ResolveSslMode(uri.Query);
 
             return $"Host={uri.Host};Port={port};Database={database};Username={username};Password={password};Ssl Mode={sslMode};Trust Server Certificate=true";
+        }
+
+        private static string NormalizeKeywordConnectionString(string connectionString)
+        {
+            var segments = connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var normalizedSegments = new List<string>();
+            var hasPort = false;
+
+            foreach (var segment in segments)
+            {
+                var separatorIndex = segment.IndexOf('=');
+                if (separatorIndex < 0)
+                {
+                    normalizedSegments.Add(segment);
+                    continue;
+                }
+
+                var key = segment[..separatorIndex].Trim();
+                var value = segment[(separatorIndex + 1)..].Trim();
+
+                if (string.Equals(key, "Host", StringComparison.OrdinalIgnoreCase))
+                {
+                    var sanitizedHost = SanitizeHostValue(value);
+                    normalizedSegments.Add($"Host={sanitizedHost.Host}");
+
+                    if (sanitizedHost.Port is int hostPort)
+                    {
+                        normalizedSegments.Add($"Port={hostPort}");
+                        hasPort = true;
+                    }
+                }
+                else if (string.Equals(key, "Port", StringComparison.OrdinalIgnoreCase))
+                {
+                    normalizedSegments.Add($"Port={value}");
+                    hasPort = true;
+                }
+                else
+                {
+                    normalizedSegments.Add(segment);
+                }
+            }
+
+            if (!hasPort)
+            {
+                normalizedSegments.Add("Port=5432");
+            }
+
+            return string.Join(";", normalizedSegments);
+        }
+
+        private static (string Host, int? Port) SanitizeHostValue(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return (value, null);
+            }
+
+            var uri = TryParseUri(value);
+            if (uri is null)
+            {
+                return (value, null);
+            }
+
+            return (uri.Host, uri.Port >= 0 ? uri.Port : null);
         }
 
         private static Uri? TryParseUri(string value)
