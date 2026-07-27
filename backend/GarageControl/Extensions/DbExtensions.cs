@@ -116,10 +116,18 @@ namespace GarageControl.Extensions
                 return (value, null);
             }
 
-            var uri = TryParseUri(value);
+            var trimmedValue = value.Trim();
+            if (trimmedValue.Length >= 2 &&
+                ((trimmedValue[0] == '"' && trimmedValue[^1] == '"') ||
+                 (trimmedValue[0] == '\'' && trimmedValue[^1] == '\'')))
+            {
+                trimmedValue = trimmedValue[1..^1];
+            }
+
+            var uri = TryParseUri(trimmedValue);
             if (uri is null)
             {
-                return (value, null);
+                return (trimmedValue, null);
             }
 
             return (uri.Host, uri.Port >= 0 ? uri.Port : null);
