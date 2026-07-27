@@ -41,4 +41,29 @@ public class DbExtensionsTests
         Assert.Contains("Host=dpg-d7rjs4v7f7vs73d1hut0-a", normalized);
         Assert.DoesNotContain("Host=tcp://", normalized);
     }
+
+    [Fact]
+    public void ResolveConnectionString_UsesEnvironmentVariablesWhenConnectionStringMissing()
+    {
+        Environment.SetEnvironmentVariable("PGHOST", "dpg-d7rjs4v7f7vs73d1hut0-a" );
+        Environment.SetEnvironmentVariable("PGPORT", "5432");
+        Environment.SetEnvironmentVariable("PGDATABASE", "garagecontrol");
+        Environment.SetEnvironmentVariable("PGUSER", "admin");
+        Environment.SetEnvironmentVariable("PGPASSWORD", "secret");
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection().Build();
+        var connectionString = typeof(DbExtensions).GetMethod("ResolveConnectionString", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .Invoke(null, new object[] { configuration }) as string;
+
+        Assert.NotNull(connectionString);
+        Assert.Contains("Host=dpg-d7rjs4v7f7vs73d1hut0-a", connectionString);
+        Assert.Contains("Database=garagecontrol", connectionString);
+        Assert.Contains("Username=admin", connectionString);
+
+        Environment.SetEnvironmentVariable("PGHOST", null);
+        Environment.SetEnvironmentVariable("PGPORT", null);
+        Environment.SetEnvironmentVariable("PGDATABASE", null);
+        Environment.SetEnvironmentVariable("PGUSER", null);
+        Environment.SetEnvironmentVariable("PGPASSWORD", null);
+    }
 }

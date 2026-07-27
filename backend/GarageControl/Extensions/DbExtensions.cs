@@ -14,10 +14,7 @@ namespace GarageControl.Extensions
     {
         public static IServiceCollection AddApplicationDbContext(this IServiceCollection services, IConfiguration configuration)
         {
-            var rawConnectionString = configuration.GetConnectionString("DefaultConnection")
-                ?? Environment.GetEnvironmentVariable("DATABASE_URL")
-                ?? throw new InvalidOperationException("No database connection string configured.");
-
+            var rawConnectionString = ResolveConnectionString(configuration);
             var connectionString = NormalizeConnectionString(rawConnectionString);
 
             services.AddDbContext<GarageControlDbContext>(options =>
@@ -26,6 +23,48 @@ namespace GarageControl.Extensions
             });
 
             return services;
+        }
+
+        private static string ResolveConnectionString(IConfiguration configuration)
+        {
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+            if (!string.IsNullOrWhiteSpace(connectionString))
+            {
+                return connectionString;
+            }
+
+            var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+            if (!string.IsNullOrWhiteSpace(databaseUrl))
+            {
+                return databaseUrl;
+            }
+
+            var host = Environment.GetEnvironmentVariable("PGHOST")
+                ?? Environment.GetEnvironmentVariable("POSTGRES_HOST")
+                ?? Environment.GetEnvironmentVariable("DB_HOST");
+            var port = Environment.GetEnvironmentVariable("PGPORT")
+                ?? Environment.GetEnvironmentVariable("POSTGRES_PORT")
+                ?? Environment.GetEnvironmentVariable("DB_PORT")
+                ?? "5432";
+            var database = Environment.GetEnvironmentVariable("PGDATABASE")
+                ?? Environment.GetEnvironmentVariable("POSTGRES_DB")
+                ?? Environment.GetEnvironmentVariable("DB_NAME")
+                ?? "garagecontrol";
+            var username = Environment.GetEnvironmentVariable("PGUSER")
+                ?? Environment.GetEnvironmentVariable("POSTGRES_USER")
+                ?? Environment.GetEnvironmentVariable("DB_USER")
+                ?? "postgres";
+            var password = Environment.GetEnvironmentVariable("PGPASSWORD")
+                ?? Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")
+                ?? Environment.GetEnvironmentVariable("DB_PASSWORD")
+                ?? string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(host))
+            {
+                return $"Host={host};Port={port};Database={database};Username={username};Password={password};Ssl Mode=Require;Trust Server Certificate=true";
+            }
+
+            throw new InvalidOperationException("No database connection string configured.");
         }
 
         public static string NormalizeConnectionString(string rawConnectionString)
