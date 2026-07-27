@@ -18,17 +18,7 @@ namespace GarageControl.Extensions
                 ?? Environment.GetEnvironmentVariable("DATABASE_URL")
                 ?? throw new InvalidOperationException("No database connection string configured.");
 
-            string connectionString = rawConnectionString;
-            if (rawConnectionString.StartsWith("postgres://") || rawConnectionString.StartsWith("postgresql://"))
-            {
-                var uri = new Uri(rawConnectionString);
-                var userInfo = uri.UserInfo.Split(':');
-                var username = Uri.UnescapeDataString(userInfo[0]);
-                var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : "";
-                var database = uri.AbsolutePath.TrimStart('/');
-                var port = uri.Port == -1 ? 5432 : uri.Port;
-                connectionString = $"Host={uri.Host};Port={port};Database={database};Username={username};Password={password};SSL Mode=Require;Trust Server Certificate=true";
-            }
+            var connectionString = NormalizeConnectionString(rawConnectionString);
 
             services.AddDbContext<GarageControlDbContext>(options =>
             {
@@ -36,6 +26,81 @@ namespace GarageControl.Extensions
             });
 
             return services;
+        }
+
+        public static string NormalizeConnectionString(string rawConnectionString)
+        {
+            if (string.IsNullOrWhiteSpace(rawConnectionString))
+            {
+                throw new ArgumentException("Database connection string cannot be empty.", nameof(rawConnectionString));
+            }
+
+            var trimmedConnectionString = rawConnectionString.Trim();
+            if (trimmedConnectionString.Contains("Host=", StringComparison.OrdinalIgnoreCase) ||
+                trimmedConnectionString.Contains("Username=", StringComparison.OrdinalIgnoreCase) ||
+                trimmedConnectionString.Contains("Password=", StringComparison.OrdinalIgnoreCase))
+            {
+                return trimmedConnectionString;
+            }
+
+            var uri = TryParseUri(trimmedConnectionString);
+            if (uri is null)
+            {
+                return trimmedConnectionString;
+            }
+
+            var userInfo = uri.UserInfo.Split(':', 2);
+            var username = Uri.UnescapeDataString(userInfo[0]);
+            var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty;
+            var database = uri.AbsolutePath.TrimStart('/');
+            var port = uri.Port == -1 ? 5432 : uri.Port;
+            var sslMode = ResolveSslMode(uri.Query);
+
+            return $"Host={uri.Host};Port={port};Database={database};Username={username};Password={password};Ssl Mode={sslMode};Trust Server Certificate=true";
+        }
+
+        private static Uri? TryParseUri(string value)
+        {
+            if (value.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+                value.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase) ||
+                value.StartsWith("tcp://", StringComparison.OrdinalIgnoreCase) ||
+                value.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                value.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                return new Uri(value);
+            }
+
+            return null;
+        }
+
+        private static string ResolveSslMode(string query)
+        {
+            if (query.Contains("sslmode=disable", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Disable";
+            }
+
+            if (query.Contains("sslmode=prefer", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Prefer";
+            }
+
+            if (query.Contains("sslmode=allow", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Allow";
+            }
+
+            if (query.Contains("sslmode=verify-ca", StringComparison.OrdinalIgnoreCase))
+            {
+                return "VerifyCA";
+            }
+
+            if (query.Contains("sslmode=verify-full", StringComparison.OrdinalIgnoreCase))
+            {
+                return "VerifyFull";
+            }
+
+            return "Require";
         }
     }
 }

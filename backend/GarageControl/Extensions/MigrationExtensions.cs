@@ -12,6 +12,8 @@ namespace GarageControl.Extensions
         {
             using var scope = services.CreateScope();
             var serviceProvider = scope.ServiceProvider;
+            var logger = serviceProvider.GetRequiredService<ILogger<Program>>();
+
             try
             {
                 var context = serviceProvider.GetRequiredService<GarageControlDbContext>();
@@ -20,8 +22,8 @@ namespace GarageControl.Extensions
             }
             catch (Exception ex)
             {
-                var logger = serviceProvider.GetRequiredService<ILogger<Program>>();
-                logger.LogError(ex, "An error occurred seeding the DB.");
+                logger.LogError(ex, "Database initialization failed during startup.");
+                throw;
             }
         }
     }
