@@ -61,7 +61,11 @@ namespace GarageControl.Extensions
 
             if (!string.IsNullOrWhiteSpace(host))
             {
-                return $"Host={host};Port={port};Database={database};Username={username};Password={password};Ssl Mode=Require;Trust Server Certificate=true";
+                var sanitized = SanitizeHostValue(host);
+                var finalHost = sanitized.Host ?? host;
+                var finalPort = sanitized.Port is int p ? p.ToString() : port;
+
+                return $"Host={finalHost};Port={finalPort};Database={database};Username={username};Password={password};Ssl Mode=Require;Trust Server Certificate=true";
             }
 
             throw new InvalidOperationException("No database connection string configured.");
