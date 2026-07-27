@@ -1,4 +1,5 @@
 using GarageControl.Extensions;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace GarageControl.Tests.Extensions;
