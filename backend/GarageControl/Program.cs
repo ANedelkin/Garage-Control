@@ -47,10 +47,6 @@ app.MapControllers();
 app.MapFallbackToFile("index.html");
 
 // Database Initialization
-var databaseInitialized = await app.Services.SeedDatabaseAsync();
-if (!databaseInitialized)
-{
-    app.Logger.LogWarning("Database initialization could not complete during startup. The app will continue running, but database-backed features may be unavailable until the database becomes reachable.");
-}
+await app.Services.SeedDatabaseAsync();
 
 app.Run();

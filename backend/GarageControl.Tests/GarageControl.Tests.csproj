@@ -26,7 +26,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GarageControl.Core\GarageControl.Core.csproj" />
-    <ProjectReference Include="..\GarageControl\GarageControl.csproj" />
   </ItemGroup>
 
 </Project>
